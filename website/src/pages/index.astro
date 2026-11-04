@@ -35,6 +35,12 @@ const scenes = [
   {name:'Sunset', color:'#ef996c'},
   {name:'Ocean', color:'#78b8d3'},
 ];
+const faqs = [
+  { question: 'What do I need?', answer: 'macOS 26 or later and WiZ bulbs on the same Wi-Fi network. Apple silicon and Intel Macs are supported. Available colors and presets depend on your bulb.' },
+  { question: 'Does it need an account?', answer: 'No. Lightbar controls your lights over the local network. No cloud account or subscription is needed.' },
+  { question: 'What if my lights don’t appear?', answer: 'Check local network access and WiZ LAN control, then refresh. You can also add a bulb by its IP address. VPNs and isolated Wi-Fi networks can block discovery.' },
+];
+
 ---
 <!doctype html>
 <html lang="en">
@@ -86,6 +92,32 @@ const scenes = [
               </div>
             </div>
             <p class="relative mt-6 text-center text-[10px] text-muted">Interactive preview</p>
+          </div>
+        </section>
+        <section class="grid gap-8 border-y border-stone-300/55 py-8 sm:grid-cols-3 sm:gap-10" aria-label="Features">
+          <div>
+            <Icon name="bulb" class="mb-3 text-ember-700" size={19} />
+            <h2 class="mb-1.5 text-xs font-medium">In your menu bar.</h2>
+            <p class="max-w-60 text-xs leading-5 text-muted">Native macOS controls, one click away.</p>
+          </div>
+          <div>
+            <Icon name="wifi" class="mb-3 text-ember-700" size={19} />
+            <h2 class="mb-1.5 text-xs font-medium">On your network.</h2>
+            <p class="max-w-60 text-xs leading-5 text-muted">Connect directly to your WiZ lights over Wi-Fi.</p>
+          </div>
+          <div>
+            <Icon name="sliders" class="mb-3 text-ember-700" size={19} />
+            <h2 class="mb-1.5 text-xs font-medium">Set the light.</h2>
+            <p class="max-w-60 text-xs leading-5 text-muted">Brightness, colors, warm whites, and 12 presets.</p>
+          </div>
+        </section>
+        <section class="grid gap-8 py-14 sm:grid-cols-[.85fr_1fr] sm:gap-16 sm:py-18" aria-labelledby="faq-title">
+          <h2 id="faq-title" class="font-editorial text-[38px] leading-tight tracking-tight">Good to know.</h2>
+          <div>
+            {faqs.map(faq => <details class="group border-b border-stone-300/60 py-4 first:pt-0">
+              <summary class="flex items-center justify-between gap-5 text-xs font-medium">{faq.question}<Icon name="plus" size={15} class="faq-plus shrink-0 text-muted transition-transform" /></summary>
+              <p class="mt-3 pr-5 text-xs leading-6 text-muted">{faq.answer}</p>
+            </details>)}
           </div>
         </section>
       </main>

@@ -38,4 +38,5 @@ button { touch-action: manipulation; }
 .demo-switch[aria-checked='false'] span { transform: translateX(0); }
 summary { list-style: none; }
 summary::-webkit-details-marker { display: none; }
+details[open] .faq-plus { transform: rotate(45deg); }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; } }
