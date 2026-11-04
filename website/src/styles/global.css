@@ -19,7 +19,7 @@ a, button, input, summary { -webkit-tap-highlight-color: transparent; }
 a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--color-ember-700); outline-offset: 5px; }
 button, summary { cursor: pointer; }
 button { touch-action: manipulation; }
-.hero-title { font-family: var(--font-editorial); font-size: clamp(4rem, 6.9vw, 6.5rem); line-height: .98; letter-spacing: -.045em; }
+.hero-title { font-family: var(--font-editorial); font-size: clamp(3.5rem, 6.5vw, 5.5rem); line-height: .98; letter-spacing: -.045em; }
 .ambient { background: radial-gradient(ellipse, color-mix(in srgb, var(--scene) 40%, transparent), transparent 68%); opacity: var(--brightness); transition: background 350ms, opacity 200ms; }
 .preview-panel { border: 1px solid #ffffffc9; background: #ffffff9c; box-shadow: 0 28px 70px -35px #5d483b65, inset 0 1px 0 #fff; backdrop-filter: blur(24px); }
 .preview-slider { appearance: none; width: 100%; height: 6px; border-radius: 10px; background: linear-gradient(to right, #b17c49 var(--fill,72%), #e1ddd7 var(--fill,72%)); cursor: pointer; }
@@ -38,5 +38,4 @@ button { touch-action: manipulation; }
 .demo-switch[aria-checked='false'] span { transform: translateX(0); }
 summary { list-style: none; }
 summary::-webkit-details-marker { display: none; }
-details[open] .faq-plus { transform: rotate(45deg); }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; } }
