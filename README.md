@@ -31,7 +31,7 @@ This is an **unsigned beta**: the app has an ad-hoc integrity signature, but no 
 
 Open Lightbar and allow local network access. Keep your Mac and WiZ bulbs on the same network. Refresh to discover lights, or use More → Add Light to enter an IPv4 address. Enable WiZ LAN control if needed. Controls and scene support depend on the bulb model.
 
-Click the menu icon again, press Escape or click outside to close the panel. More Colors opens the macOS Colors window. Settings remain on your Mac under `local.wizbar.app`.
+Click the menu icon again, press Escape or click outside to close the panel. More Colors opens the macOS Colors window. Settings remain on your Mac under `local.wizbar.app`. Status polling and the outside-click listener run only while the panel is open; closing the panel or sleeping the display stops them. Opening the panel refreshes the lights immediately.
 
 ```sh
 swift test

@@ -25,26 +25,37 @@ enum Wire {
     }
 }
 
+struct SavedLight: Codable {
+    var ip: String
+    var name: String
+}
+
 @MainActor final class Lights: ObservableObject {
     @Published var bulbs: [Bulb] = []
     @Published var selected: String?
     @Published var message: String?
     @Published var scanning = false
+    private let defaults: UserDefaults
     private var socketFD: Int32 = -1
     private var reader: DispatchSourceRead?
     private var poller: Timer?
     private var scanTask: Task<Void, Never>?
     private var refreshTask: Task<Void, Never>?
+    private var panelVisible = false
+    private var hasDiscovered = false
     var current: Bulb? { bulbs.first { $0.ip == selected } }
 
-    init(preview: Bool = false) {
+    var isPolling: Bool { poller?.isValid == true }
+
+    init(preview: Bool = false, defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         if preview {
             bulbs = [Bulb(ip: "192.168.1.42", name: "Desk Light", on: true, brightness: 72, temperature: 2700, sceneID: 6, lastSeen: Date())]
             selected = bulbs.first?.ip
             return
         }
-        if let data = UserDefaults.standard.data(forKey: "bulbs"), let saved = try? JSONDecoder().decode([Bulb].self, from: data) {
-            bulbs = saved.map { var b = $0; b.lastSeen = nil; return b }
+        if let data = defaults.data(forKey: "bulbs"), let saved = try? JSONDecoder().decode([SavedLight].self, from: data) {
+            bulbs = saved.map { Bulb(ip: $0.ip, name: $0.name) }
         }
         selected = bulbs.first?.ip
         socketFD = Darwin.socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP)
@@ -67,13 +78,61 @@ enum Wire {
         source.setCancelHandler { Darwin.close(fd) }
         reader = source
         source.resume()
-        poller = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.refresh() }
+    }
+
+    func setPanelVisible(_ visible: Bool) {
+        guard panelVisible != visible else { return }
+        panelVisible = visible
+        if visible {
+            if !hasDiscovered {
+                hasDiscovered = true
+                discover()
+            } else {
+                refresh()
+            }
+        } else {
+            scanTask?.cancel()
+            scanTask = nil
+            if scanning { scanning = false }
         }
-        discover()
+        updatePolling()
+    }
+
+    private func updatePolling() {
+        guard panelVisible, !bulbs.isEmpty, socketFD >= 0 else {
+            poller?.invalidate()
+            poller = nil
+            return
+        }
+        guard !isPolling else { return }
+        let timer = Timer(timeInterval: 10, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.panelVisible else { return }
+                self.refresh()
+            }
+        }
+        timer.tolerance = 2
+        poller = timer
+        RunLoop.main.add(timer, forMode: .default)
+    }
+
+    func shutdown() {
+        panelVisible = false
+        poller?.invalidate()
+        poller = nil
+        scanTask?.cancel()
+        refreshTask?.cancel()
+        reader?.cancel()
+        reader = nil
+        socketFD = -1
     }
     func save() {
-        if let data = try? JSONEncoder().encode(bulbs) { UserDefaults.standard.set(data, forKey: "bulbs") }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let saved = bulbs.map { SavedLight(ip: $0.ip, name: $0.name) }
+        if let data = try? encoder.encode(saved), data != defaults.data(forKey: "bulbs") {
+            defaults.set(data, forKey: "bulbs")
+        }
     }
     func send(_ ip: String, _ method: String, _ params: [String: Any] = [:]) {
         guard socketFD >= 0, let data = try? Wire.packet(method, params) else { return }
@@ -124,9 +183,10 @@ enum Wire {
         if !bulbs.contains(where: { $0.ip == ip }) { bulbs.append(Bulb(ip: ip, name: "WiZ light \(bulbs.count + 1)")) }
         selected = ip
         save()
+        updatePolling()
         send(ip, "getPilot")
     }
-    func remove() { bulbs.removeAll { $0.ip == selected }; selected = bulbs.first?.ip; save() }
+    func remove() { bulbs.removeAll { $0.ip == selected }; selected = bulbs.first?.ip; save(); updatePolling() }
     func rename(_ name: String) {
         guard let i = bulbs.firstIndex(where: { $0.ip == selected }) else { return }
         bulbs[i].name = name.isEmpty ? "WiZ light" : name
@@ -157,18 +217,30 @@ enum Wire {
             inet_ntop(AF_INET, &address, &chars, socklen_t(chars.count))
             let ip = String(cString: chars)
             if json["error"] != nil { message = "\(ip) rejected the command. This bulb may not support it."; continue }
-            guard ["getPilot", "syncPilot"].contains(method), let pilot = (json["result"] ?? json["params"]) as? [String: Any], let on = pilot["state"] as? Bool else { continue }
-            if !bulbs.contains(where: { $0.ip == ip }) { bulbs.append(Bulb(ip: ip, name: "WiZ light \(bulbs.count + 1)")) }
-            guard let i = bulbs.firstIndex(where: { $0.ip == ip }) else { continue }
-            bulbs[i].on = on
-            bulbs[i].lastSeen = Date()
-            if let dim = pilot["dimming"] as? Double { bulbs[i].brightness = dim }
-            if let temp = pilot["temp"] as? Double { bulbs[i].temperature = temp }
-            bulbs[i].sceneID = pilot["sceneId"] as? Int
-            if selected == nil { selected = ip }
-            message = nil
-            save()
+            guard ["getPilot", "syncPilot"].contains(method), let pilot = (json["result"] ?? json["params"]) as? [String: Any] else { continue }
+            receivePilot(pilot, from: ip)
         }
+    }
+
+    func receivePilot(_ pilot: [String: Any], from ip: String) {
+        guard let on = pilot["state"] as? Bool else { return }
+        let index = bulbs.firstIndex(where: { $0.ip == ip })
+        var updated = index.map { bulbs[$0] } ?? Bulb(ip: ip, name: "WiZ light \(bulbs.count + 1)")
+        updated.on = on
+        updated.lastSeen = Date()
+        if let dim = (pilot["dimming"] as? NSNumber)?.doubleValue { updated.brightness = dim }
+        if let temp = (pilot["temp"] as? NSNumber)?.doubleValue { updated.temperature = temp }
+        updated.sceneID = pilot["sceneId"] as? Int
+        // Publish one complete snapshot per reply, not one mutation per field.
+        if let index {
+            bulbs[index] = updated
+        } else {
+            bulbs.append(updated)
+            save()
+            updatePolling()
+        }
+        if selected == nil { selected = ip }
+        if message != nil { message = nil }
     }
 }
 
@@ -178,6 +250,12 @@ enum Wire {
 }
 
 final class GlassPanel: NSPanel {
+    var onHide: (() -> Void)?
+    override func orderOut(_ sender: Any?) {
+        let wasVisible = isVisible
+        super.orderOut(sender)
+        if wasVisible { onHide?() }
+    }
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
     override func cancelOperation(_ sender: Any?) { orderOut(sender) }
@@ -189,6 +267,7 @@ final class GlassPanel: NSPanel {
     private var lights: Lights!
     private var outsideMonitor: Any?
     private var sizeUpdates: AnyCancellable?
+    private var sleepEvents: AnyCancellable?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -210,15 +289,33 @@ final class GlassPanel: NSPanel {
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.contentView = surface
+        panel.onHide = { [weak self] in self?.stopPanelActivity() }
+        let workspace = NSWorkspace.shared.notificationCenter
+        sleepEvents = Publishers.Merge(
+            workspace.publisher(for: NSWorkspace.willSleepNotification),
+            workspace.publisher(for: NSWorkspace.screensDidSleepNotification)
+        )
+        .receive(on: RunLoop.main)
+        .sink { [weak self] _ in self?.panel.orderOut(nil) }
+    }
+
+    private func startPanelActivity() {
+        lights.setPanelVisible(true)
         outsideMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
-            guard let self else { return }
-            let statusFrame = self.statusItemScreenFrame
-            dismissForOutsideClick(panel: self.panel, at: NSEvent.mouseLocation, statusItemFrame: statusFrame)
+            guard let self, self.panel.isVisible else { return }
+            dismissForOutsideClick(panel: self.panel, at: NSEvent.mouseLocation, statusItemFrame: self.statusItemScreenFrame)
         }
         sizeUpdates = lights.objectWillChange
             .debounce(for: .milliseconds(50), scheduler: RunLoop.main)
             .sink { [weak self] in self?.resizePanel() }
+    }
 
+    private func stopPanelActivity() {
+        lights.setPanelVisible(false)
+        if let outsideMonitor { NSEvent.removeMonitor(outsideMonitor) }
+        outsideMonitor = nil
+        sizeUpdates?.cancel()
+        sizeUpdates = nil
     }
 
     private var statusItemScreenFrame: NSRect? {
@@ -236,7 +333,7 @@ final class GlassPanel: NSPanel {
         let x = min(max(anchor.midX - panel.frame.width / 2, visible.minX + 8), visible.maxX - panel.frame.width - 8)
         panel.setFrameOrigin(NSPoint(x: x, y: anchor.minY - panel.frame.height + GlassSurface.inset - 6))
         panel.makeKeyAndOrderFront(nil)
-        lights.refresh()
+        startPanelActivity()
     }
 
     private func resizePanel() {
@@ -250,8 +347,9 @@ final class GlassPanel: NSPanel {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        if let outsideMonitor { NSEvent.removeMonitor(outsideMonitor) }
-        sizeUpdates?.cancel()
+        stopPanelActivity()
+        sleepEvents?.cancel()
+        lights.shutdown()
     }
 }
 
@@ -539,7 +637,7 @@ struct Panel: View {
         }
         .padding(12).frame(width: 324)
 
-        .onAppear { sync(); lights.refresh() }
+        .onAppear { sync() }
         .onChange(of: lights.selected) { colors.dismiss(); sync() }
         .onChange(of: lights.current?.brightness) { if !editingBrightness { brightness = lights.current?.brightness ?? 100 } }
         .onChange(of: lights.current?.temperature) { if !editingTemperature { temperature = min(6500, max(2200, lights.current?.temperature ?? 2700)) } }
