@@ -1,0 +1,24 @@
+name: Remove old GitHub download
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cleanup-release.yml']
+permissions:
+  contents: write
+  actions: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove beta release, tag and app artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v0.1.0-beta.1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release delete v0.1.0-beta.1 --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
+          fi
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts" \
+            --jq '.artifacts[] | select(.name == "lightbar-universal-beta") | .id' |
+          while read -r ARTIFACT_ID; do
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID"
+          done

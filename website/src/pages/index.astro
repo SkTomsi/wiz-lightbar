@@ -95,7 +95,7 @@ const faqs = [
         <section id="questions" class="grid gap-8 py-16 sm:grid-cols-[.85fr_1fr] sm:gap-16 sm:py-20" aria-labelledby="questions-title">
           <div><p class="mb-3 text-[10px] tracking-[.14em] text-muted uppercase">Before you settle in</p><h2 id="questions-title" class="font-editorial text-[38px] leading-tight tracking-tight">Good to know.</h2><p class="mt-4 max-w-60 text-xs leading-6 text-muted">A little utility, built with care.<br />Free to use, yours to explore.</p></div>
           <div>{faqs.map((faq,index) => <details class="group border-b border-stone-300/60 py-4 first:pt-0" id={index === 1 ? 'beta-note' : undefined}><summary class="flex items-center justify-between gap-5 text-xs font-medium">{faq.q}<Icon name="plus" size={15} class="faq-plus shrink-0 text-muted transition-transform" /></summary><p class="mt-3 pr-5 text-xs leading-6 text-muted">{faq.a}</p></details>)}
-            <div class="mt-5 flex gap-4 text-[10px] text-muted"><a href="/downloads/SHA256SUMS.txt" class="underline decoration-stone-300 underline-offset-3 hover:text-ink">Verify download</a><a href={`${repo}/releases`} class="underline decoration-stone-300 underline-offset-3 hover:text-ink">Release notes</a></div>
+            <div class="mt-5 flex gap-4 text-[10px] text-muted"><a href="/downloads/SHA256SUMS.txt" class="underline decoration-stone-300 underline-offset-3 hover:text-ink">Verify download</a><a href="/downloads/release.json" class="underline decoration-stone-300 underline-offset-3 hover:text-ink">Download details</a></div>
           </div>
         </section>
       </main>
