@@ -45,7 +45,14 @@ npm ci
 npm run dev
 ```
 
-For Cloudflare Pages, use `website` as the project root, `npm run build` as the build command and `dist` as the output directory. Run the app packaging command before deploying, so the download files are included. Set the custom domain to `lightbar.sktomsi.lol` in Cloudflare. No temporary Sites hosting configuration is needed.
+When you are ready to deploy to Cloudflare Pages:
+
+1. Run `./scripts/package-release.sh` from the repository root.
+2. Run `npm ci --prefix website` and `npm run build --prefix website`.
+3. Use Cloudflare Pages Direct Upload to publish `website/dist`, including its downloads folder.
+4. Set the custom domain to `lightbar.sktomsi.lol` in Cloudflare.
+
+The app ZIP is intentionally outside Git. Use a local build and Direct Upload; a Cloudflare build from Git alone would need the app file supplied separately (for example, through R2). There is no temporary Sites configuration or automated website deployment.
 
 ## License
 
