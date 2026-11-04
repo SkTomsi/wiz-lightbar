@@ -13,7 +13,7 @@
 }
 :root { color-scheme: light; --scene: #edb262; --brightness: .72; }
 html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--color-paper); color: var(--color-ink); -webkit-font-smoothing: antialiased; }
+body { margin: 0; overflow-x: clip; background: var(--color-paper); color: var(--color-ink); -webkit-font-smoothing: antialiased; }
 ::selection { background: #f2d2b0; }
 a, button, input, summary { -webkit-tap-highlight-color: transparent; }
 a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--color-ember-700); outline-offset: 5px; }
