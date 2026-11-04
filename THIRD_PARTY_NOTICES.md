@@ -15,4 +15,4 @@ The native app uses Apple's system frameworks and has no third-party runtime pac
 - DM Sans — SIL Open Font License 1.1 — https://github.com/googlefonts/dm-fonts
 - Instrument Serif — SIL Open Font License 1.1 — https://github.com/Instrument/instrument-serif
 
-Website dependencies retain their own license files. The font licenses are also shipped at /licenses/ on the site. Lightbar's original icon and web illustrations are MIT licensed. No Apple marketing artwork or SF Symbols font files are distributed on the website.
+The Instrument Serif source used to render the Open Graph image is in `assets/fonts/`, with its OFL license. Website dependencies retain their own license files. The font licenses are also shipped at /licenses/ on the site. Lightbar's original icon and web illustrations are MIT licensed. No Apple marketing artwork or SF Symbols font files are distributed on the website.

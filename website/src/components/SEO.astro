@@ -9,7 +9,7 @@ interface Props {
 const {title, description, path = '/', noindex = false, structuredData = []} = Astro.props;
 if (!Astro.site) throw new Error('Set the production site URL in astro.config.mjs.');
 const canonical = new URL(path, Astro.site).href;
-const image = new URL('/social.png', Astro.site).href;
+const image = new URL('/og-lightbar.png', Astro.site).href;
 const jsonLD = JSON.stringify({'@context':'https://schema.org','@graph':structuredData}).replace(/</g, '\\u003c');
 ---
 <title>{title}</title>
@@ -31,7 +31,7 @@ const jsonLD = JSON.stringify({'@context':'https://schema.org','@graph':structur
 <meta property="og:image:type" content="image/png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="Lightbar: A little light. Right at hand. WiZ lights in your Mac’s menu bar." />
+<meta property="og:image:alt" content="Lightbar — WiZ lights. On your Mac. The amber Lightbar app icon on a cream background." />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={title} />
 <meta name="twitter:description" content={description} />
