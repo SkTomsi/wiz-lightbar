@@ -45,14 +45,15 @@ npm ci
 npm run dev
 ```
 
-When you are ready to deploy to Cloudflare Pages:
+The website is hosted on Cloudflare Workers Static Assets at **https://lightbar.sktomsi.lol**. The app ZIP is uploaded with the website and remains outside Git.
 
-1. Run `./scripts/package-release.sh` from the repository root.
-2. Run `npm ci --prefix website` and `npm run build --prefix website`.
-3. Use Cloudflare Pages Direct Upload to publish `website/dist`, including its downloads folder.
-4. Set the custom domain to `lightbar.sktomsi.lol` in Cloudflare.
+To deploy using your existing Cloudflare login:
 
-The app ZIP is intentionally outside Git. Use a local build and Direct Upload; a Cloudflare build from Git alone would need the app file supplied separately (for example, through R2). There is no temporary Sites configuration or automated website deployment.
+```sh
+./scripts/deploy-website.sh
+```
+
+Run `./scripts/package-release.sh` first when updating the app. The deploy script verifies the download checksum, builds Astro locally and uploads static assets. `website/wrangler.jsonc` configures the custom domain; Cloudflare manages DNS and HTTPS. Extracted `.app` folders and Finder metadata are excluded from uploads. There are no GitHub build or deployment workflows.
 
 ## License
 

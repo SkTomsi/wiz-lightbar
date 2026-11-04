@@ -9,3 +9,5 @@ node_modules/
 *.p12
 *.p8
 website/public/downloads/
+
+.wrangler/
