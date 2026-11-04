@@ -6,3 +6,21 @@
   Content-Type: application/zip
   Content-Disposition: attachment
   Cache-Control: public, max-age=3600
+
+# Prevent the Pages project URL and deployment previews from being indexed.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex, nofollow
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex, nofollow
+
+# Keep downloads and license text out of search results.
+/downloads/*
+  X-Robots-Tag: noindex
+
+/licenses/*
+  X-Robots-Tag: noindex
+
+# Astro emits content-hashed assets here.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable

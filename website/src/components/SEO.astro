@@ -1,0 +1,40 @@
+---
+interface Props {
+  title: string;
+  description: string;
+  path?: string;
+  noindex?: boolean;
+  structuredData?: Record<string, unknown>[];
+}
+const {title, description, path = '/', noindex = false, structuredData = []} = Astro.props;
+if (!Astro.site) throw new Error('Set the production site URL in astro.config.mjs.');
+const canonical = new URL(path, Astro.site).href;
+const image = new URL('/social.png', Astro.site).href;
+const jsonLD = JSON.stringify({'@context':'https://schema.org','@graph':structuredData}).replace(/</g, '\\u003c');
+---
+<title>{title}</title>
+<meta name="description" content={description} />
+<meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'} />
+<meta name="author" content="SkTomsi" />
+<meta name="theme-color" content="#faf9f6" />
+<link rel="canonical" href={canonical} />
+<link rel="icon" type="image/png" href="/icon.png" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Lightbar" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+<meta property="og:image" content={image} />
+<meta property="og:image:secure_url" content={image} />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Lightbar: A little light. Right at hand. WiZ lights in your Mac’s menu bar." />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={image} />
+<meta name="twitter:image:alt" content="Lightbar, a WiZ smart light controller for the Mac menu bar." />
+{structuredData.length > 0 && <script type="application/ld+json" set:html={jsonLD} />}

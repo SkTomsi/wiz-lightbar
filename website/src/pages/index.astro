@@ -1,9 +1,35 @@
 ---
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
+import SEO from '../components/SEO.astro';
 const repo = 'https://github.com/SkTomsi/wiz-lightbar';
 const version = '0.1.0-beta.1';
 const download = `/downloads/Lightbar-${version}-universal.zip`;
+const title = 'Lightbar — WiZ Smart Light Control for macOS';
+const description = 'Control WiZ smart lights from your Mac’s menu bar. Adjust brightness, colors, warm whites, and 12 presets. Free, open source, and local. Download for macOS 26+.';
+const origin = Astro.site!.href;
+const structuredData: Record<string, unknown>[] = [
+  {
+    '@type': 'WebSite', '@id': `${origin}#website`,
+    name: 'Lightbar', url: origin, description, inLanguage: 'en',
+    publisher: {'@type': 'Person', name: 'SkTomsi', url: 'https://sktomsi.lol/'},
+  },
+  {
+    '@type': 'SoftwareApplication', '@id': `${origin}#application`,
+    name: 'Lightbar', url: origin, description,
+    applicationCategory: 'UtilitiesApplication',
+    applicationSubCategory: 'Smart lighting control', operatingSystem: 'macOS 26 or later',
+    softwareVersion: version, isAccessibleForFree: true,
+    image: new URL('/icon.png', origin).href,
+    downloadUrl: new URL(download, origin).href,
+    license: `${repo}/blob/main/LICENSE`,
+    author: {'@type': 'Person', name: 'SkTomsi', url: 'https://sktomsi.lol/'},
+    offers: {'@type': 'Offer', price: '0', priceCurrency: 'USD'},
+    featureList: ['WiZ light discovery on the local network', 'Power and brightness control', 'RGB colors and white temperature', 'Twelve WiZ scene presets'],
+    softwareRequirements: 'WiZ lights on the same local network; features depend on the bulb model.',
+    releaseNotes: 'Unsigned beta; not Developer ID signed or notarized by Apple.',
+  },
+];
 const scenes = [
   {name:'Cozy', color:'#edb262'},
   {name:'Focus', color:'#c4d8f3'},
@@ -22,20 +48,7 @@ const faqs = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#faf9f6" />
-    <title>Lightbar — A little light. Right at hand.</title>
-    <meta name="description" content="Your WiZ lights, right in your Mac’s menu bar. Power, dim, pick a color, or set the mood. A small, free, open-source macOS app." />
-    <link rel="canonical" href="https://lightbar.sktomsi.lol/" />
-    <link rel="icon" type="image/png" href="/icon.png" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content="Lightbar — A little light. Right at hand." />
-    <meta property="og:description" content="Your WiZ lights, right in your Mac’s menu bar. Free and open source." />
-    <meta property="og:url" content="https://lightbar.sktomsi.lol/" />
-    <meta property="og:image" content="https://lightbar.sktomsi.lol/social.png" />
-    <meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <script type="application/ld+json" set:html={JSON.stringify({'@context':'https://schema.org','@type':'SoftwareApplication',name:'Lightbar',applicationCategory:'UtilitiesApplication',operatingSystem:'macOS 26+',softwareVersion:version,license:`${repo}/blob/main/LICENSE`,offers:{'@type':'Offer',price:'0',priceCurrency:'USD'},downloadUrl:`https://lightbar.sktomsi.lol${download}`})} />
+    <SEO title={title} description={description} structuredData={structuredData} />
   </head>
   <body>
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-3">Skip to content</a>
@@ -52,7 +65,7 @@ const faqs = [
       <main id="main">
         <section class="grid items-center gap-12 pt-14 pb-18 sm:pt-20 sm:pb-24 md:grid-cols-[1.12fr_1fr] md:gap-8" aria-labelledby="hero-title">
           <div>
-            <p class="mb-6 flex items-center gap-2 text-[10px] font-medium tracking-[.16em] text-muted uppercase"><span class="size-1.5 rounded-full bg-ember-600"></span>A small app for your Mac</p>
+            <p class="mb-6 flex items-center gap-2 text-[10px] font-medium tracking-[.16em] text-muted uppercase"><span class="size-1.5 rounded-full bg-ember-600"></span>A small WiZ app for your Mac</p>
             <h1 id="hero-title" class="hero-title">A little <em class="font-normal text-ember-700">light.</em><br />Right at hand.</h1>
             <p class="mt-7 max-w-80 text-[15px] leading-7 text-muted">Your WiZ lights, right in your menu bar.<br class="hidden sm:block" /> Dim the room. Find your color. Settle in.</p>
             <div class="mt-9 flex flex-wrap items-center gap-5">
