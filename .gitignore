@@ -1,0 +1,11 @@
+.build/
+dist/
+.DS_Store
+.swiftpm/
+node_modules/
+.astro/
+.env
+.env.*
+*.p12
+*.p8
+website/public/downloads/

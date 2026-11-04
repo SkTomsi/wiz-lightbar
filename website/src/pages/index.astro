@@ -1,0 +1,141 @@
+---
+import '../styles/global.css';
+import Icon from '../components/Icon.astro';
+const repo = 'https://github.com/SkTomsi/wiz-lightbar';
+const version = '0.1.0-beta.1';
+const download = `/downloads/Lightbar-${version}-universal.zip`;
+const scenes = [
+  {name:'Cozy', color:'#edb262'},
+  {name:'Focus', color:'#c4d8f3'},
+  {name:'Sunset', color:'#ef996c'},
+  {name:'Ocean', color:'#78b8d3'},
+];
+const faqs = [
+  {q:'What do I need?', a:'A Mac running macOS 26 or later and WiZ bulbs connected to the same local network. The universal app supports both Apple silicon and Intel Macs. Some colors, scenes, and white temperatures depend on your bulb model.'},
+  {q:'How do I install the beta?', a:'Download and unzip Lightbar, drag Lightbar.app into Applications, then open it. This early beta is not Developer ID signed or notarized, so macOS may block it. You can inspect the open source and build it locally, or wait for a notarized release. If you choose to open it, use macOS’s Privacy & Security settings after reviewing the app. Lightbar never asks you to disable Gatekeeper.'},
+  {q:'Does it need an account or the cloud?', a:'No. Lightbar sends lighting commands directly to your bulbs over your local network. Allow local network access when macOS asks. Saved light names and addresses stay on your Mac. There are no accounts, analytics, or subscriptions.'},
+  {q:'What if my lights don’t appear?', a:'Check that the Mac and bulbs are on the same network, WiZ LAN control is enabled, and local network access is allowed for Lightbar. You can also add a bulb by its IPv4 address from the menu. VPNs and Wi-Fi client isolation can prevent discovery.'},
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#faf9f6" />
+    <title>Lightbar — A little light. Right at hand.</title>
+    <meta name="description" content="Your WiZ lights, right in your Mac’s menu bar. Power, dim, pick a color, or set the mood. A small, free, open-source macOS app." />
+    <link rel="canonical" href="https://lightbar.sktomsi.lol/" />
+    <link rel="icon" type="image/png" href="/icon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Lightbar — A little light. Right at hand." />
+    <meta property="og:description" content="Your WiZ lights, right in your Mac’s menu bar. Free and open source." />
+    <meta property="og:url" content="https://lightbar.sktomsi.lol/" />
+    <meta property="og:image" content="https://lightbar.sktomsi.lol/social.png" />
+    <meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json" set:html={JSON.stringify({'@context':'https://schema.org','@type':'SoftwareApplication',name:'Lightbar',applicationCategory:'UtilitiesApplication',operatingSystem:'macOS 26+',softwareVersion:version,license:`${repo}/blob/main/LICENSE`,offers:{'@type':'Offer',price:'0',priceCurrency:'USD'},downloadUrl:`https://lightbar.sktomsi.lol${download}`})} />
+  </head>
+  <body>
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-3">Skip to content</a>
+    <div class="mx-auto max-w-5xl px-6 sm:px-10">
+      <header class="flex items-center justify-between py-7 sm:py-9">
+        <a href="/" class="flex items-center gap-2 text-[15px] font-semibold tracking-tight" aria-label="Lightbar home">
+          <img src="/icon.png" width="34" height="34" alt="" class="-ml-1" />Lightbar
+        </a>
+        <nav aria-label="Main navigation" class="flex items-center gap-7 text-xs text-muted">
+          <a href="#questions" class="transition-colors hover:text-ink">Good to know</a>
+          <a href={repo} class="flex items-center gap-1.5 transition-colors hover:text-ink">GitHub <Icon name="arrow" size={13} /></a>
+        </nav>
+      </header>
+      <main id="main">
+        <section class="grid items-center gap-12 pt-14 pb-18 sm:pt-20 sm:pb-24 md:grid-cols-[1.12fr_1fr] md:gap-8" aria-labelledby="hero-title">
+          <div>
+            <p class="mb-6 flex items-center gap-2 text-[10px] font-medium tracking-[.16em] text-muted uppercase"><span class="size-1.5 rounded-full bg-ember-600"></span>A small app for your Mac</p>
+            <h1 id="hero-title" class="hero-title">A little <em class="font-normal text-ember-700">light.</em><br />Right at hand.</h1>
+            <p class="mt-7 max-w-80 text-[15px] leading-7 text-muted">Your WiZ lights, right in your menu bar.<br class="hidden sm:block" /> Dim the room. Find your color. Settle in.</p>
+            <div class="mt-9 flex flex-wrap items-center gap-5">
+              <a href={download} download class="inline-flex items-center gap-3 rounded-full bg-ink px-6 py-3.5 text-[13px] font-medium text-white transition-colors hover:bg-ember-800"><Icon name="download" size={17} />Download for Mac</a>
+              <a href={repo} class="inline-flex items-center gap-1 text-xs text-muted transition-colors hover:text-ink">View source <Icon name="arrow" size={13} /></a>
+            </div>
+            <p class="mt-4 text-[10px] tracking-wide text-muted">Free & open source <span class="mx-1.5 text-stone-400">·</span> macOS 26+ <span class="mx-1.5 text-stone-400">·</span> Apple silicon & Intel</p>
+            <a href="#beta-note" class="mt-2 inline-block text-[10px] text-muted underline decoration-stone-300 underline-offset-3 hover:text-ink">v{version} · Unsigned beta</a>
+          </div>
+          <div id="preview" class="relative mx-auto w-full max-w-[350px] pt-5 pb-2 md:pt-0">
+            <div class="ambient pointer-events-none absolute -inset-x-20 -inset-y-15 rounded-full" aria-hidden="true"></div>
+            <div class="relative mx-7 flex h-7 items-center justify-end gap-4 rounded-t-xl border border-white/70 bg-white/35 px-4 text-stone-500" aria-hidden="true">
+              <span class="bulb-glow rounded bg-white/60 px-1.5 py-0.5 text-ember-700"><Icon name="bulb" size={14} /></span>
+              <span class="font-mono text-[9px]">9:41</span>
+            </div>
+            <div class="preview-panel relative mx-4 rounded-[24px] p-5" aria-label="Interactive Lightbar illustration">
+              <div class="mb-5 flex items-center justify-between text-[11px] text-muted"><span class="font-medium">Lightbar</span><span aria-hidden="true">•••</span></div>
+              <div class="flex items-center gap-3">
+                <span class="bulb-glow flex size-10 items-center justify-center rounded-full bg-ember-500/30 text-ember-800"><Icon name="bulb" size={20} /></span>
+                <div class="flex-1"><p class="text-[13px] font-semibold">Desk light</p><p id="power-status" class="mt-0.5 text-[10px] text-muted">On · Cozy</p></div>
+                <button id="demo-power" class="demo-switch" type="button" role="switch" aria-checked="true" aria-label="Preview light power"><span></span></button>
+              </div>
+              <div class="my-5 border-t border-stone-400/15"></div>
+              <label for="brightness" class="mb-4 flex justify-between text-[11px] font-medium">Brightness <output id="brightness-value" class="font-normal text-muted" for="brightness">72%</output></label>
+              <div class="flex items-center gap-3 text-muted"><Icon name="sun" size={14} /><input id="brightness" class="preview-slider" type="range" min="10" max="100" value="72" /><Icon name="sun" size={18} /></div>
+              <div class="my-5 border-t border-stone-400/15"></div>
+              <p class="mb-3 text-[11px] font-medium">A change of mood</p>
+              <div class="grid grid-cols-4 gap-1.5" role="group" aria-label="Preview lighting presets">
+                {scenes.map((scene, index) => <button class="scene-button" type="button" data-scene={scene.name} data-color={scene.color} aria-pressed={index === 0 ? 'true' : 'false'}><span class="scene-dot" style={`--dot:${scene.color}`} aria-hidden="true"></span>{scene.name}</button>)}
+              </div>
+            </div>
+            <p class="relative mt-6 text-center text-[10px] text-muted">Try the controls. This is a web preview.</p>
+          </div>
+        </section>
+        <section class="grid gap-8 border-y border-stone-300/55 py-8 sm:grid-cols-3 sm:gap-10" aria-label="Small app, thoughtful details">
+          <div><Icon name="bulb" class="mb-3 text-ember-700" size={19} /><h2 class="mb-1.5 text-xs font-medium">Made for your menu bar.</h2><p class="max-w-60 text-xs leading-5 text-muted">A native glass panel. No Dock clutter.<br />Just the controls you reach for.</p></div>
+          <div><Icon name="wifi" class="mb-3 text-ember-700" size={19} /><h2 class="mb-1.5 text-xs font-medium">A direct connection.</h2><p class="max-w-60 text-xs leading-5 text-muted">Your Mac talks to your lights over Wi-Fi. No account. No cloud detour.</p></div>
+          <div><Icon name="sliders" class="mb-3 text-ember-700" size={19} /><h2 class="mb-1.5 text-xs font-medium">From focused to unwinding.</h2><p class="max-w-60 text-xs leading-5 text-muted">Brightness, warm whites, colors, and 12 presets. A room that feels like you.</p></div>
+        </section>
+        <section id="questions" class="grid gap-8 py-16 sm:grid-cols-[.85fr_1fr] sm:gap-16 sm:py-20" aria-labelledby="questions-title">
+          <div><p class="mb-3 text-[10px] tracking-[.14em] text-muted uppercase">Before you settle in</p><h2 id="questions-title" class="font-editorial text-[38px] leading-tight tracking-tight">Good to know.</h2><p class="mt-4 max-w-60 text-xs leading-6 text-muted">A little utility, built with care.<br />Free to use, yours to explore.</p></div>
+          <div>{faqs.map((faq,index) => <details class="group border-b border-stone-300/60 py-4 first:pt-0" id={index === 1 ? 'beta-note' : undefined}><summary class="flex items-center justify-between gap-5 text-xs font-medium">{faq.q}<Icon name="plus" size={15} class="faq-plus shrink-0 text-muted transition-transform" /></summary><p class="mt-3 pr-5 text-xs leading-6 text-muted">{faq.a}</p></details>)}
+            <div class="mt-5 flex gap-4 text-[10px] text-muted"><a href="/downloads/SHA256SUMS.txt" class="underline decoration-stone-300 underline-offset-3 hover:text-ink">Verify download</a><a href={`${repo}/releases`} class="underline decoration-stone-300 underline-offset-3 hover:text-ink">Release notes</a></div>
+          </div>
+        </section>
+      </main>
+      <footer class="flex flex-col justify-between gap-4 border-t border-stone-300/55 py-7 text-[10px] text-muted sm:flex-row sm:items-center">
+        <p>Made by <a href="https://sktomsi.lol" class="text-ink hover:underline">SkTomsi</a>. A little more light, a little less friction.</p>
+        <div class="flex gap-5"><a href={repo} class="hover:text-ink">GitHub</a><a href={`${repo}/blob/main/LICENSE`} class="hover:text-ink">MIT License</a><a href="/privacy/" class="hover:text-ink">Privacy</a></div>
+      </footer>
+      <p class="pb-7 text-[9px] text-muted/80">An independent project. Not affiliated with WiZ, Signify, or Apple.</p>
+    </div>
+    <script>
+      const preview = document.querySelector<HTMLElement>('#preview')!;
+      const slider = document.querySelector<HTMLInputElement>('#brightness')!;
+      const output = document.querySelector<HTMLOutputElement>('#brightness-value')!;
+      const power = document.querySelector<HTMLButtonElement>('#demo-power')!;
+      const status = document.querySelector<HTMLElement>('#power-status')!;
+      let activeScene = 'Cozy';
+      function setStatus() { status.textContent = power.getAttribute('aria-checked') === 'true' ? `On · ${activeScene}` : 'Off'; }
+      slider.addEventListener('input', () => {
+        output.value = `${slider.value}%`;
+        slider.style.setProperty('--fill', `${(Number(slider.value) - 10) / 90 * 100}%`);
+        preview.style.setProperty('--brightness', String(Number(slider.value) / 100));
+      });
+      power.addEventListener('click', () => {
+        const on = power.getAttribute('aria-checked') !== 'true';
+        power.setAttribute('aria-checked', String(on));
+        preview.classList.toggle('preview-off', !on);
+        setStatus();
+      });
+      document.querySelectorAll<HTMLButtonElement>('[data-scene]').forEach(button => button.addEventListener('click', () => {
+        document.querySelectorAll('[data-scene]').forEach(other => other.setAttribute('aria-pressed', String(other === button)));
+        preview.style.setProperty('--scene', button.dataset.color!);
+        activeScene = button.dataset.scene!;
+        power.setAttribute('aria-checked','true');
+        preview.classList.remove('preview-off');
+        setStatus();
+      }));
+      document.querySelectorAll<HTMLAnchorElement>('a[href="#beta-note"]').forEach(link => link.addEventListener('click', () => {
+        const detail = document.querySelector<HTMLDetailsElement>('#beta-note');
+        if (detail) detail.open = true;
+      }));
+    </script>
+  </body>
+</html>
