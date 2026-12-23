@@ -16,6 +16,19 @@ final class WireTests: XCTestCase {
         XCTAssertEqual(params["state"] as? Bool, true)
         XCTAssertEqual(params["dimming"] as? Int, 42)
         XCTAssertEqual(params["temp"] as? Int, 2700)
+        XCTAssertNil(object["hmac"])
+    }
+
+    func testSignedPilotWireFormat() throws {
+        let data = try Wire.packet("setPilot", ["state": true], signingKey: "00112233445566778899aabbccddeeff")
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(object["method"] as? String, "setPilot")
+        XCTAssertEqual(object["env"] as? String, "pro")
+        let params = try XCTUnwrap(object["params"] as? [String: Any])
+        XCTAssertEqual(params["state"] as? Bool, true)
+        XCTAssertNotNil(params["sigTs"])
+        let hmac = try XCTUnwrap(object["hmac"] as? String)
+        XCTAssertFalse(hmac.isEmpty)
     }
     func testSavedBulbsRoundTrip() throws {
         let bulb = Bulb(ip: "192.168.1.42", name: "Desk")

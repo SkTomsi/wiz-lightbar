@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import Combine
+import CryptoKit
 import Darwin
 
 struct Bulb: Identifiable, Codable {
@@ -20,8 +21,32 @@ enum Wire {
         var address = in_addr()
         return inet_pton(AF_INET, ip, &address) == 1 && ip != "0.0.0.0" && ip != "255.255.255.255" && !ip.hasSuffix(".255")
     }
-    static func packet(_ method: String, _ params: [String: Any] = [:]) throws -> Data {
-        try JSONSerialization.data(withJSONObject: ["method": method, "params": params])
+    static func packet(_ method: String, _ params: [String: Any] = [:], signingKey: String? = nil) throws -> Data {
+        var body: [String: Any] = ["method": method, "params": params]
+        if let signingKey, let key = Data(hex: signingKey), !key.isEmpty {
+            var signedParams = params
+            signedParams["sigTs"] = Int(Date().timeIntervalSince1970)
+            let paramsData = try JSONSerialization.data(withJSONObject: signedParams, options: [.sortedKeys, .withoutEscapingSlashes])
+            let mac = Data(HMAC<SHA256>.authenticationCode(for: paramsData, using: SymmetricKey(data: key)))
+            body = ["method": method, "env": "pro", "params": signedParams, "hmac": mac.base64EncodedString()]
+        }
+        return try JSONSerialization.data(withJSONObject: body, options: [.sortedKeys, .withoutEscapingSlashes])
+    }
+}
+
+private extension Data {
+    init?(hex: String) {
+        let chars = Array(hex.trimmingCharacters(in: .whitespacesAndNewlines))
+        guard chars.count % 2 == 0 else { return nil }
+        var data = Data(capacity: chars.count / 2)
+        var index = 0
+        while index < chars.count {
+            guard let hi = UInt8(String(chars[index..<index+1]), radix: 16),
+                  let lo = UInt8(String(chars[index+1..<index+2]), radix: 16) else { return nil }
+            data.append((hi << 4) | lo)
+            index += 2
+        }
+        self = data
     }
 }
 
@@ -35,6 +60,7 @@ struct SavedLight: Codable {
     @Published var selected: String?
     @Published var message: String?
     @Published var scanning = false
+    @Published var signingKey: String = ""
     private let defaults: UserDefaults
     private var socketFD: Int32 = -1
     private var reader: DispatchSourceRead?
@@ -52,11 +78,13 @@ struct SavedLight: Codable {
         if preview {
             bulbs = [Bulb(ip: "192.168.1.42", name: "Desk Light", on: true, brightness: 72, temperature: 2700, sceneID: 6, lastSeen: Date())]
             selected = bulbs.first?.ip
+            signingKey = ""
             return
         }
         if let data = defaults.data(forKey: "bulbs"), let saved = try? JSONDecoder().decode([SavedLight].self, from: data) {
             bulbs = saved.map { Bulb(ip: $0.ip, name: $0.name) }
         }
+        signingKey = defaults.string(forKey: "signingKey") ?? ""
         selected = bulbs.first?.ip
         socketFD = Darwin.socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP)
         guard socketFD >= 0 else { message = "Could not open the local network connection."; return }
@@ -134,8 +162,17 @@ struct SavedLight: Codable {
             defaults.set(data, forKey: "bulbs")
         }
     }
-    func send(_ ip: String, _ method: String, _ params: [String: Any] = [:]) {
-        guard socketFD >= 0, let data = try? Wire.packet(method, params) else { return }
+    func saveSigningKey(_ value: String) {
+        let key = value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard key != signingKey else { return }
+        signingKey = key
+        if key.isEmpty { defaults.removeObject(forKey: "signingKey") }
+        else { defaults.set(key, forKey: "signingKey") }
+        message = key.isEmpty ? "Signing key removed." : "Signing key saved."
+    }
+    func send(_ ip: String, _ method: String, _ params: [String: Any] = [:], signed: Bool = false) {
+        let key = signed ? (signingKey.isEmpty ? nil : signingKey) : nil
+        guard socketFD >= 0, let data = try? Wire.packet(method, params, signingKey: key) else { return }
         var address = sockaddr_in()
         address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
         address.sin_family = sa_family_t(AF_INET)
@@ -192,9 +229,9 @@ struct SavedLight: Codable {
         bulbs[i].name = name.isEmpty ? "WiZ light" : name
         save()
     }
-    func control(_ params: [String: Any], all: Bool = false) {
-        let targets = all ? bulbs.map(\.ip) : selected.map { [$0] } ?? []
-        for ip in targets { send(ip, "setPilot", params) }
+    func control(_ params: [String: Any], all: Bool = false, ips: [String]? = nil) {
+        let targets = ips ?? (all ? bulbs.map(\.ip) : selected.map { [$0] } ?? [])
+        for ip in targets { send(ip, "setPilot", params, signed: true) }
         refreshTask?.cancel()
         refreshTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(350))
@@ -216,9 +253,23 @@ struct SavedLight: Codable {
             var chars = [CChar](repeating: 0, count: Int(INET_ADDRSTRLEN))
             inet_ntop(AF_INET, &address, &chars, socklen_t(chars.count))
             let ip = String(cString: chars)
-            if json["error"] != nil { message = "\(ip) rejected the command. This bulb may not support it."; continue }
-            guard ["getPilot", "syncPilot"].contains(method), let pilot = (json["result"] ?? json["params"]) as? [String: Any] else { continue }
-            receivePilot(pilot, from: ip)
+            if let error = json["error"] as? [String: Any] {
+                let code = (error["code"] as? NSNumber)?.intValue
+                if method == "setPilot", (code == -32602 || code == -32605) {
+                    message = signingKey.isEmpty
+                        ? "This bulb needs a WiZ signing key. Use More -> Set Signing Key (WiZ app export)."
+                        : "Bulb rejected the signed command. Check the WiZ signing key."
+                } else {
+                    message = "\(ip) rejected the command. This bulb may not support it."
+                }
+                continue
+            }
+            guard ["getPilot", "syncPilot", "setPilot"].contains(method) else { continue }
+            if let pilot = (json["result"] ?? json["params"]) as? [String: Any], let _ = pilot["state"] as? Bool {
+                receivePilot(pilot, from: ip)
+            } else if method == "setPilot" {
+                message = nil
+            }
         }
     }
 
@@ -265,6 +316,7 @@ final class GlassPanel: NSPanel {
     private var statusItem: NSStatusItem!
     private var panel: GlassPanel!
     private var lights: Lights!
+    private var mcp: MCPServer!
     private var outsideMonitor: Any?
     private var sizeUpdates: AnyCancellable?
     private var sleepEvents: AnyCancellable?
@@ -272,13 +324,15 @@ final class GlassPanel: NSPanel {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         lights = Lights()
+        mcp = MCPServer(lights: lights)
+        mcp.start()
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = statusItem.button {
             button.image = NSImage(systemSymbolName: "lightbulb", accessibilityDescription: "Lightbar")
             button.target = self
             button.action = #selector(togglePanel)
         }
-        let surface = GlassSurface(lights: lights)
+        let surface = GlassSurface(lights: lights, mcp: mcp)
         let size = surface.preferredSize
         panel = GlassPanel(contentRect: NSRect(origin: .zero, size: size),
                            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -349,6 +403,7 @@ final class GlassPanel: NSPanel {
     func applicationWillTerminate(_ notification: Notification) {
         stopPanelActivity()
         sleepEvents?.cancel()
+        mcp.stop()
         lights.shutdown()
     }
 }
@@ -369,8 +424,8 @@ final class GlassPanel: NSPanel {
         let size = glass.contentView?.fittingSize ?? NSSize(width: 324, height: 600)
         return NSSize(width: size.width + Self.inset * 2, height: size.height + Self.inset * 2)
     }
-    init(lights: Lights) {
-        glass = makeGlassContent(lights: lights)
+    init(lights: Lights, mcp: MCPServer? = nil) {
+        glass = makeGlassContent(lights: lights, mcp: mcp)
         super.init(frame: .zero)
         addSubview(glass)
         setFrameSize(preferredSize)
@@ -383,8 +438,8 @@ final class GlassPanel: NSPanel {
     }
 }
 
-@MainActor func makeGlassContent(lights: Lights) -> NSGlassEffectView {
-    let host = NSHostingView(rootView: Panel(lights: lights))
+@MainActor func makeGlassContent(lights: Lights, mcp: MCPServer? = nil) -> NSGlassEffectView {
+    let host = NSHostingView(rootView: Panel(lights: lights, mcp: mcp))
     host.sizingOptions = [.intrinsicContentSize]
     let glass = NSGlassEffectView()
     glass.style = .regular
@@ -515,14 +570,24 @@ struct ControlTile<Content: View>: View {
 
 struct Panel: View {
     @ObservedObject var lights: Lights
+    @ObservedObject var mcp: MCPServer
     @StateObject private var colors = ColorPanelController()
     @State private var ip = ""
+    @State private var editingMCPPort = false
+    @State private var mcpPortDraft = ""
+
+    init(lights: Lights, mcp: MCPServer? = nil) {
+        self.lights = lights
+        self.mcp = mcp ?? MCPServer(lights: lights)
+    }
     @State private var color = Color.orange
     @State private var brightness = 100.0
     @State private var temperature = 2700.0
     @State private var name = ""
     @State private var editingName = false
     @State private var addingLight = false
+    @State private var editingSigningKey = false
+    @State private var signingKeyDraft = ""
     @State private var mode = 0
     @State private var editingBrightness = false
     @State private var editingTemperature = false
@@ -651,6 +716,17 @@ struct Panel: View {
             Button("Add") { lights.add(ip); ip = "" }
             Button("Cancel", role: .cancel) {}
         } message: { Text("Enter the light’s IP address from your router or WiZ app.") }
+        .alert("WiZ Signing Key", isPresented: $editingSigningKey) {
+            TextField("udp_signing_key", text: $signingKeyDraft)
+            Button("Save") { lights.saveSigningKey(signingKeyDraft) }
+            Button("Remove", role: .destructive) { signingKeyDraft = ""; lights.saveSigningKey("") }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("Only needed for newer WiZ firmware that rejects commands. Paste the udp_signing_key from the WiZ app local integration export.") }
+        .alert("MCP Port", isPresented: $editingMCPPort) {
+            TextField("Port", text: $mcpPortDraft)
+            Button("Save") { mcp.setPort(mcpPortDraft) }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("Localhost TCP port for the MCP HTTP endpoint (default 8888).") }
     }
 
     private var header: some View {
@@ -662,11 +738,18 @@ struct Panel: View {
                 .buttonStyle(.borderless).help("Discover lights").disabled(lights.scanning)
             Menu {
                 Button("Add Light…") { addingLight = true }
+                Button("Set Signing Key…") { signingKeyDraft = lights.signingKey; editingSigningKey = true }
                 if let bulb = lights.current {
                     Button("Rename Light…") { name = bulb.name; editingName = true }
                     Button("Forget Light", role: .destructive) { colors.dismiss(); lights.remove() }
                     Text(bulb.ip)
                 }
+                Divider()
+                Button(mcp.running ? "Stop MCP Server" : "Start MCP Server") {
+                    if mcp.running { mcp.stop() } else { mcp.start() }
+                }
+                Button("MCP Port…") { mcpPortDraft = String(mcp.port); editingMCPPort = true }
+                if !mcp.status.isEmpty { Text(mcp.status) }
                 Divider()
                 Button("Quit Lightbar") { NSApplication.shared.terminate(nil) }.keyboardShortcut("q")
             } label: { Image(systemName: "ellipsis.circle") }

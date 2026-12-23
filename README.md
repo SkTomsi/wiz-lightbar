@@ -37,6 +37,24 @@ Click the menu icon again, press Escape or click outside to close the panel. Mor
 swift test
 ```
 
+## MCP server
+
+Lightbar embeds a localhost-only MCP (Streamable HTTP, JSON-RPC 2.0) server so an AI client can control your WiZ bulbs. It starts automatically on launch; use More → Stop MCP Server / Start MCP Server and More → MCP Port… to toggle it or change the port (default `8888`). The endpoint is `http://127.0.0.1:8888/mcp` (it listens only on loopback).
+
+Configure an MCP client with:
+
+```json
+{
+  "mcpServers": {
+    "lightbar": {
+      "url": "http://127.0.0.1:8888/mcp"
+    }
+  }
+}
+```
+
+Tools: `list_lights`, `discover_lights`, `get_light`, `set_power`, `set_brightness`, `set_temperature`, `set_color`, `set_scene`, `add_light`, `remove_light`, `rename_light`. Controls accept an optional `ip` to target one bulb or apply to all. If your bulbs use WiZ local security, set the `udp_signing_key` from the WiZ app under More → Set Signing Key… so signed commands work over MCP too.
+
 ## Website
 
 ```sh
