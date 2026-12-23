@@ -2,8 +2,8 @@
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
 import SEO from '../components/SEO.astro';
-const version = '0.1.0-beta.2';
-const download = `/downloads/Lightbar-${version}-universal.zip`;
+const version = '0.1.0';
+const download = `/downloads/WizBar-${version}.zip`;
 const title = 'Lightbar — WiZ Smart Light Control for macOS';
 const description = 'Control WiZ smart lights from your Mac’s menu bar. Adjust brightness, colors, warm whites, and 12 presets. Free, open source, and local. Download for macOS 26+.';
 const origin = Astro.site!.href;
@@ -26,7 +26,7 @@ const structuredData: Record<string, unknown>[] = [
     offers: {'@type': 'Offer', price: '0', priceCurrency: 'USD'},
     featureList: ['WiZ light discovery on the local network', 'Power and brightness control', 'RGB colors and white temperature', 'Twelve WiZ scene presets'],
     softwareRequirements: 'WiZ lights on the same local network; features depend on the bulb model.',
-    releaseNotes: 'Unsigned beta; not Developer ID signed or notarized by Apple.',
+    releaseNotes: 'Unsigned beta; install by moving WizBar.app to Applications. Notarization pending.',
   },
 ];
 const scenes = [
